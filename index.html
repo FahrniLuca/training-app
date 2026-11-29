@@ -1671,7 +1671,7 @@ function weekStripCompact(){
   const wk=isoWeek(); const w=S.weeks[wk]||{}; const days=weekDates(0); const lab=["M","D","M","D","F","S","S"], lab2=["Mo","Di","Mi","Do","Fr","Sa","So"]; const today=todayStr();
   const col={kraft:"var(--c-kraft)",lauf:"var(--c-lauf)",hyrox:"var(--c-hyrox)",other:"#8E8E93"};
   const done=days.filter(d=>actsOn(d).length).length;
-  return `<div class="sechead">Diese Woche · ${done}${w.days?" von "+w.days:""} Trainings</div><section class="card" style="padding:12px 10px">
+  return `<div class="sechead row between"><span>Diese Woche · ${done}${w.days?" von "+w.days:""} Trainingstage</span><button class="tiny ghost" data-act="goto" data-tab="fortschritt" data-sub="woche" style="font-size:15px">Details ›</button></div><section class="card" style="padding:12px 10px">
     <div class="wstrip">${days.map((d,i)=>{ const a=actsOn(d); const planned=(w.weekdays||[]).includes(lab2[i]);
       return `<div class="wd${d===today?" today":""}${d>today?" fut":""}"><span class="wl">${lab[i]}</span><span class="wc${a.length?" on":""}${planned&&!a.length?" plan":""}" style="${a.length?`background:${col[a[0]]}`:""}">${new Date(d+"T12:00:00").getDate()}</span><span class="wdots">${a.slice(1).map(k=>`<i style="background:${col[k]}"></i>`).join("")}</span></div>`; }).join("")}</div></section>`;
 }
@@ -1798,7 +1798,8 @@ function progressSummary(){
   const wm=weekMinutes(isoWeek());
   const strains=wk.filter(d=>d<=todayStr()).map(d=>dayStrain(d).strain); const avgStrain=strains.length?strains.reduce((a,b)=>a+b,0)/strains.length:0;
   const estAny=wk.filter(d=>d<=todayStr()).some(d=>dayStrain(d).items.some(i=>i.est));
-  return `<div class="tiles">
+  const WS=weekSessions(0).list; const wkTypes=new Set(WS.map(x=>x.title)).size;
+  return `<div class="glist" style="margin-bottom:12px">${grow(I2.dumb,"var(--c-kraft)","Trainingswoche",WS.length?`${WS.length} Einheiten · ${wkTypes} verschiedene`:"diese Woche noch nichts",null,["sub","progSub","woche"])}</div><div class="tiles">
     ${tile("kraft","var(--c-kraft)",I2.dumb,"Kraft",kVal,kVal==="–"?"":"kg",kSub)}
     ${tile("muskeln","var(--c-veg)",I2.chart,"Sätze pro Muskel",inBand,"/ 9","im Zielbereich 10–20")}
     ${tile("gewicht","var(--c-prot)",I2.scale,"Gewicht",last?fmt1(last.kg.toFixed(1)):"–",last?"kg":"",last?"zuletzt "+fmtDate(last.date):"noch nichts eingetragen")}
@@ -1817,17 +1818,52 @@ function strainWeekCard(){
   const bars=vals.map((x,i)=>{ const X=pad.l+i*bw+bw*.18, W=bw*.64; return `<rect x="${X}" y="${Y(x.s)}" width="${W}" height="${Math.max(0,Y(0)-Y(x.s))}" rx="3" fill="var(--c-strain)" opacity="${x.d===todayStr()?1:.7}"/><text x="${X+W/2}" y="${h-7}" font-size="9" text-anchor="middle" fill="var(--muted)">${new Date(x.d+"T12:00:00").toLocaleDateString("de-CH",{weekday:"short"}).slice(0,2)}</text>`; }).join("");
   return `<section class="card"><h2>Belastung pro Tag</h2><div class="chart"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Tagesbelastung 14 Tage">${grid}${bars}</svg></div><p class="small muted">0–9 leicht · 10–13 moderat · 14–17 hoch · 18–21 maximal</p></section>`;
 }
+/* Trainingswoche: alle Einheiten Mo–So, App-Training und Garmin-Aktivität derselben Einheit nur einmal */
+function weekSessions(off){
+  const days=weekDates(off); const out=[];
+  days.forEach(d=>{
+    const g=S.garmin.find(x=>x.date===d); const M=matchLogsToActs(d,g);
+    S.logs.filter(l=>l.date===d).forEach(l=>{ const ai=M.byLog.get(l); const a=ai!=null?g.activities[ai]:null;
+      const hy=l.kind==="hyrox"||/hyrox/i.test(l.planName||"");
+      out.push({d,title:l.planName||"Training",k:hy?"hyrox":"kraft",start:a?.start||"",min:l.durationMin||a?.min||null,rpe:l.rpe||null,
+        sub:[(l.entries||[]).length+" Übungen",l.durationMin?l.durationMin+" min":(a?.min?Math.round(a.min)+" min":""),l.rpe?"Härte "+l.rpe:""].filter(Boolean).join(" · ")}); });
+    (g?.activities||[]).forEach((a,ai)=>{ if(M.byAct[ai]) return; const k=kindOf(a.type,a.name);
+      const title=TYPE_DE[a.type]||(a.name&&a.name!=="Krafttraining"?a.name:"Krafttraining");
+      out.push({d,title,k:/paddel|padel|tennis/i.test(a.type||"")?"other":k,start:a.start||"",min:a.min||null,
+        sub:[a.start,a.min?Math.round(a.min)+" min":"",a.km?fmt1(a.km)+" km":"",a.avgHr?"Ø "+a.avgHr+" bpm":"","Garmin"].filter(Boolean).join(" · ")}); });
+    S.runs.filter(r=>r.date===d).forEach(r=>out.push({d,title:"Lauf (manuell)",k:"lauf",start:"",min:r.min||null,sub:[fmt1(r.km)+" km",r.min?r.min+" min":""].filter(Boolean).join(" · ")}));
+  });
+  return {days,list:out.sort((a,b)=>a.d===b.d?((a.start||"99")<(b.start||"99")?-1:1):(a.d<b.d?-1:1))};
+}
+function vWoche(){
+  const off=ui.weekOff||0; const {days,list}=weekSessions(off);
+  const col={kraft:"var(--c-kraft)",lauf:"var(--c-lauf)",hyrox:"var(--c-hyrox)",other:"#8E8E93"};
+  const ic={kraft:I2.dumb,lauf:I2.run,hyrox:I2.flame,other:I2.bolt};
+  const by={}; list.forEach(x=>{ by[x.title]=by[x.title]||{n:0,k:x.k}; by[x.title].n++; });
+  const kinds=Object.entries(by).sort((a,b)=>b[1].n-a[1].n);
+  const activeDays=new Set(list.map(x=>x.d)).size; const mins=Math.round(list.reduce((a,x)=>a+(+x.min||0),0));
+  const label=off===0?"Diese Woche":off===-1?"Letzte Woche":`KW ${isoWeek(days[0]).split("-W")[1]}`;
+  const range=`${fmtDate(days[0])} – ${fmtDate(days[6])}`;
+  const nav=`<div class="row between" style="gap:8px"><button class="tiny" data-act="weekoff" data-v="${off-1}" aria-label="Vorherige Woche">‹ früher</button><div style="text-align:center;min-width:0"><b>${label}</b><div class="small muted">${range}</div></div><button class="tiny" data-act="weekoff" data-v="${off+1}" ${off>=0?"disabled":""} aria-label="Nächste Woche">später ›</button></div>`;
+  const stats=`<div class="grid2"><div class="stat"><span>Einheiten</span><b>${list.length}</b><span>an ${activeDays} von 7 Tagen</span></div><div class="stat"><span>Verschiedene</span><b>${kinds.length}</b><span>Trainingsarten</span></div><div class="stat"><span>Zeit</span><b>${mins?fmtH(mins/60):"–"}</b><span>Training gesamt</span></div></div>`;
+  const chips=kinds.length?`<div class="row" style="flex-wrap:wrap;gap:6px">${kinds.map(([t,v])=>`<span class="pill" style="border-left:3px solid ${col[v.k]}">${esc(t)}${v.n>1?" ×"+v.n:""}</span>`).join("")}</div>`:"";
+  const rows=days.map(d=>{ const L=list.filter(x=>x.d===d); const dn=new Date(d+"T12:00:00").toLocaleDateString("de-CH",{weekday:"long",day:"numeric",month:"short"});
+    return L.length? L.map((x,i)=>grow(ic[x.k],col[x.k],(i?"":`<span class="small muted" style="font-weight:400;display:block">${dn}</span>`)+esc(x.title),x.sub,null,null)).join("")
+      : (d<=todayStr()?`<div class="grow"><span class="gt"><b><span class="small muted" style="font-weight:400;display:block">${dn}</span><span class="muted">Pause</span></b></span></div>`:""); }).join("");
+  return `<section class="card" style="gap:12px">${nav}${stats}${chips}</section><div class="sechead">Tag für Tag</div><div class="glist">${rows||`<div class="grow"><span class="gt"><b>Noch keine Einheiten</b></span></div>`}</div>
+  <p class="secfoot">Ein Training in der App und die Garmin-Aufzeichnung derselben Einheit zählen einmal (Hyrox = HIIT). Padel, Laufband und andere Garmin-Aktivitäten ohne App-Training erscheinen separat.</p>`;
+}
 function vProgress(){
   const sub=ui.progSub;
-  const titles={kraft:"Kraft",muskeln:"Sätze pro Muskel",gewicht:"Gewicht",erholung:"Schlaf & Erholung",belastung:"Belastung",laufen:"Laufen",schritte:"Schritte",kalorien:"Kalorien"};
+  const titles={woche:"Trainingswoche",kraft:"Kraft",muskeln:"Sätze pro Muskel",gewicht:"Gewicht",erholung:"Schlaf & Erholung",belastung:"Belastung",laufen:"Laufen",schritte:"Schritte",kalorien:"Kalorien"};
   if(!titles[sub]) return progressSummary();
   const back=`<button class="backbtn" data-act="sub" data-key="progSub" data-k=""><svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M10 2L2 10l8 8"/></svg>Übersicht</button><h2 style="font-size:28px">${titles[sub]}</h2>`;
-  const body = sub==="gewicht"?vBody("gewicht") : sub==="laufen"?vLaufen() : sub==="erholung"?(vSchlaf()+vBody("garmin")) : sub==="belastung"?(strainWeekCard()+loadCard()) : sub==="schritte"?stepsDetail() : sub==="kalorien"?kcalDetail() : vFortschritt(sub);
+  const body = sub==="woche"?vWoche() : sub==="gewicht"?vBody("gewicht") : sub==="laufen"?vLaufen() : sub==="erholung"?(vSchlaf()+vBody("garmin")) : sub==="belastung"?(strainWeekCard()+loadCard()) : sub==="schritte"?stepsDetail() : sub==="kalorien"?kcalDetail() : vFortschritt(sub);
   return back+body;
 }
 
 
-const TYPE_DE={running:"Laufen",treadmill_running:"Laufband",trail_running:"Trailrun",floor_climbing:"Treppensteigen",stair_climbing:"Stairmaster",strength_training:"Krafttraining",hiit:"HIIT",indoor_cycling:"Velo indoor",cycling:"Velo",walking:"Gehen",hiking:"Wandern",indoor_rowing:"Rudern",elliptical:"Crosstrainer",cardio:"Cardio",yoga:"Yoga"};
+const TYPE_DE={running:"Laufen",treadmill_running:"Laufband",trail_running:"Trailrun",floor_climbing:"Treppensteigen",stair_climbing:"Stairmaster",strength_training:"Krafttraining",hiit:"HIIT",indoor_cycling:"Velo indoor",cycling:"Velo",walking:"Gehen",hiking:"Wandern",indoor_rowing:"Rudern",elliptical:"Crosstrainer",cardio:"Cardio",yoga:"Yoga",paddelball:"Padel",padel:"Padel",tennis:"Tennis"};
 function kindOf(t,n){ const x=(t||"")+" "+(n||""); return /run|lauf/i.test(x)?"lauf":/strength|kraft/i.test(x)?"kraft":/hiit|hyrox/i.test(x)?"hyrox":"other"; }
 function dayEntries(d){
   const out=[]; const g=S.garmin.find(x=>x.date===d); const logs=S.logs.filter(l=>l.date===d); const used=new Set();
@@ -2001,6 +2037,7 @@ function bind(){
     }
     if(a==="dellog"){ if(b.dataset.confirm){ await save("logs/"+b.dataset.id,null,"delete"); toast("Gelöscht"); } else { b.dataset.confirm="1"; b.textContent="Sicher?"; } }
     if(a==="mealtoggle"){ ui.mealOpen=!ui.mealOpen; try{ localStorage.setItem("tb_mealOpen", ui.mealOpen?"1":"0"); }catch(e){} const y=window.scrollY; render(); window.scrollTo(0,y); return; }
+    if(a==="weekoff"){ ui.weekOff=Math.min(0,+b.dataset.v||0); render(); return; }
     if(a==="coursetoggle"){ ui.courseOpen=!ui.courseOpen; const y=window.scrollY; render(); window.scrollTo(0,y); return; }
     if(a==="toggleplan"){ ui.openPlan = ui.openPlan===b.dataset.id ? null : b.dataset.id; render(); return; }
     if(a==="editplan"){ ui.editPlan=b.dataset.id; planDraft=JSON.parse(JSON.stringify(S.plans.find(x=>x.id===ui.editPlan))); renderPlanDraft(); }
