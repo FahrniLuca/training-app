@@ -1704,6 +1704,7 @@ function rpeSheet(logId, mins){
 }
 function weighRow(){
   if(S.bw.some(x=>x.date===todayStr())) return "";
+  if(new Date().getHours()>=11) return "";   /* nach 11 Uhr nicht mehr anzeigen – nachtragen geht unter Fortschritt › Gewicht */
   const last=bwSorted().at(-1);
   return `<div class="sechead">Gewicht</div><section class="card" style="padding:12px 14px;gap:8px"><div class="row between" style="flex-wrap:nowrap;gap:10px">
     <div style="min-width:0"><b>Heute noch nicht gewogen</b><div class="small muted">Morgens nach dem WC, vor dem Essen</div></div>
