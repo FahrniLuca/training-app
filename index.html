@@ -2007,7 +2007,7 @@ function bind(){
     const a=b.dataset.act;
     if(a==="start"){
       const p=S.plans.find(x=>x.id===b.dataset.id);
-      const d={ id:uid(), startedAt:Date.now(), date:todayStr(), planId:p?.id||null, planName:p?.name||"Freies Training", kind:p?.kind||"kraft", entries:(p?.exercises||[]).filter(e=>!(b.dataset.planned && (currentPlanned(todayStr())?.skip||[]).includes(e.name))).map(e=>({name:e.name,muscle:e.muscle,metric:metricOf(e),reps:e.reps||"",secondary:secOf(e),compound:isCompound(e),target:[e.sets?e.sets+"×":"",e.reps||"",e.weight?" @ "+e.weight+" "+unitOf(e.name):""].join(""),note:e.note||"",sets:Array.from({length:e.sets||3},()=>({w:"",r:"",rir:""}))})) };
+      const d={ id:uid(), startedAt:Date.now(), date:todayStr(), planId:p?.id||null, planName:p?.name||"Freies Training", kind:p?.kind||"kraft", entries:(p?.exercises||[]).filter(e=>!(b.dataset.planned && (currentPlanned(todayStr())?.skip||[]).includes(e.name))).map(e=>({name:e.name,muscle:e.muscle,metric:metricOf(e),reps:e.reps||"",secondary:secOf(e),compound:isCompound(e),target:[e.sets?e.sets+"×":"",e.reps||"",e.weight?" @ "+e.weight+" "+unitOf(e.name):""].join(""),note:e.note||"",sets:Array.from({length:(b.dataset.planned && currentPlanned(todayStr())?.setCount)||e.sets||3},()=>({w:"",r:"",rir:""}))})) };
       setDraft(d); if(tab!=="training"){ location.hash="training"; } else { render(); scrollTop(); }
     }
     if(a==="cancel"){ const dd=readDraft(); const touched = dd && ((dd.note||"").trim() || (dd.entries||[]).some(e=>e.sets.some(x=>x.w!==""||x.r!==""||(x.rir??"")!==""))); if(!touched) b.dataset.confirm="1";
