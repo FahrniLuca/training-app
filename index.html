@@ -319,6 +319,21 @@ input.num.done{color:var(--good)}
 .runbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:color-mix(in srgb,var(--acc) 18%,var(--surface));border-radius:var(--r);padding:12px 16px}
 #scroller{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.vgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.vcell{background:var(--surface2);border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:1px;text-align:left;color:var(--fg);font-weight:400;min-width:0;min-height:44px}
+.vcell .vk{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vcell .vk i{width:7px;height:7px;border-radius:50%;flex:none}
+.vcell .vv{font-family:var(--f-display);font-size:21px;font-weight:700;letter-spacing:-.02em;line-height:1.15;white-space:nowrap}
+.vcell .vv small{font-size:11px;color:var(--muted);font-weight:600;margin-left:2px}
+.vcell .vs{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vitals h3{font-size:17px}
+.dtile{min-height:104px}
+.dtile .bar{margin-top:2px}
+.gready{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:52px;padding:6px 8px;border-radius:12px;background:var(--surface2)}
+.gready b{font-family:var(--f-display);font-size:20px;line-height:1}
+.gready small{font-size:10px;color:var(--muted)}
+.lbal{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;margin-top:10px;padding:10px 6px 2px;border-top:.5px solid var(--line);background:transparent;border-radius:0;color:var(--fg);font-weight:400;min-height:36px}
+.vtab{font-size:13px;table-layout:fixed}.vtab td,.vtab th{padding:6px 3px}.vtab td:first-child,.vtab th:first-child{width:62px}
 </style>
 </head>
 <body>
@@ -1175,6 +1190,20 @@ function bedtimeCard(list){
     <p class="src">Regelmässige Schlafzeiten hängen in Beobachtungsstudien mit besserer Gesundheit zusammen; die Belege sind weniger stark als für die Schlafdauer.</p>
   </section>`;
 }
+/* Vitalwerte der letzten 14 Nächte, farbig nach persönlichem Normalbereich */
+const dShort=d=>{ const t=new Date(d+"T12:00:00"); return t.toLocaleDateString("de-CH",{weekday:"short"}).slice(0,2)+" "+t.getDate()+"."; };
+function vitalsTrend(){
+  const days=[]; for(let i=0;i<14;i++) days.push(daysAgo(i));
+  const used=VITALS.filter(V=>days.some(d=>vitalStat(V,d)));
+  if(!used.length) return "";
+  const col=l=>l>=2?"var(--bad)":l===1?"var(--warn)":"var(--fg)";
+  const rows=days.map(d=>{ const g=gOn(d); if(!wornNight(g)) return `<tr><td class="small muted">${dShort(d)}</td><td class="small muted" colspan="${used.length}">keine Daten</td></tr>`;
+    const I=illness(d);
+    return `<tr><td class="small" style="white-space:nowrap">${dShort(d)}${I.level?` <span style="color:${I.level===2?"var(--bad)":"var(--warn)"}">●</span>`:""}</td>${used.map(V=>{ const st=vitalStat(V,d); return `<td class="num" style="text-align:right;color:${st?col(st.lvl):"var(--muted)"}">${st?st.txt:"–"}</td>`; }).join("")}</tr>`; }).join("");
+  return `<section class="card"><div class="row between"><h2>Vitalwerte</h2><span class="pill">14 Nächte</span></div>
+    <div class="tablewrap"><table class="vtab"><thead><tr><th></th>${used.map(V=>`<th class="small muted" style="text-align:right">${V.s||V.l}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="small muted">Gelb: mehr als 1 Standardabweichung von deinem 30-Tage-Normalbereich in die ungünstige Richtung, rot: mehr als 2. Hauttemperatur: gelb ab +0,5 °C, rot ab +1,0 °C zur Basis. Ein Punkt beim Datum heisst: mehrere Werte gleichzeitig auffällig (wie Oura Symptom Radar). Keine Diagnose.</p></section>`;
+}
 function vSchlaf(){
   const all=nights(); const by=Object.fromEntries(all.map(n=>[n.date,n]));
   const wk=weekDates(0), prev=weekDates(-1);
@@ -1201,6 +1230,7 @@ function vSchlaf(){
     <div class="row between"><h2>Letzte 14 Nächte</h2></div>
     <div class="chart">${sleepBars(last14)}</div>
   </section>
+  ${vitalsTrend()}
   ${bedtimeCard(last14)}
   <section class="card">
     <h3>Schlaf von Hand eintragen</h3>
@@ -1382,6 +1412,8 @@ function recovery(){
   const recent=nights().filter(x=>x.date>=daysAgo(3)).slice(0,3);
   const shortN=recent.filter(x=>x.sleepH<6).length;
   if(shortN>=2) score=Math.min(score,33);
+  const ill=illness(g.date);
+  if(ill.level===2) score=Math.min(score,33); else if(ill.level===1) score=Math.min(score,49);
   const level = score>=67?0 : score>=50?1 : score>=34?2 : 3;
   const T=[
     {c:"good", t:"Bereit für Fortschritt", d:"Gut erholt. Ein guter Tag, um Gewicht oder Wiederholungen zu steigern."},
@@ -1389,7 +1421,7 @@ function recovery(){
     {c:"warn", t:"Weniger Volumen", d:"Mach pro Übung einen Satz weniger und bleib bei 2–3 Wiederholungen in Reserve. Hyrox oder harte Läufe besser auf einen erholten Tag verschieben."},
     {c:"bad", t:"Leichter Tag", d:"Lockeres Training, Technik, Spazieren oder Pause. Heute Abend früh ins Bett."}
   ][level];
-  return {g,score,level,parts,shortN,baseN:Math.min(hv.length,rv.length),needB:MINB,hrvN:H?H.n:0,...T};
+  return {g,score,level,parts,shortN,ill,baseN:Math.min(hv.length,rv.length),needB:MINB,hrvN:H?H.n:0,...T};
 }
 function ring(score,color){
   const r=54, c=2*Math.PI*r, off=c*(1-score/100);
@@ -1587,9 +1619,10 @@ function ringsCard(){
       <div class="rlegend">
         <div class="rl"><span class="k" style="color:var(--c-strain)">Belastung</span><span class="v">${fmt1(ds.strain)}<small>/ 21</small></span><span class="s">Ziel ${tgt[0]}–${tgt[1]}${inT?" · erreicht ✓":ds.strain>tgt[1]?" · überschritten":""}${ds.items.some(i=>i.est)?" · geschätzt, Härte fehlt":""}</span></div>
         <div class="rl"><span class="k" style="color:${recCol}">Erholung</span><span class="v">${r?r.score:"–"}<small>%</small></span>${r&&r.hrvN<21?`<span class="s">noch unsicher · Basis ${r.hrvN} von 30 Tagen</span>`:""}</div>
-        <div class="rl"><span class="k" style="color:var(--c-sleep)">Schlaf</span><span class="v">${ln?fmtH(ln.sleepH).replace(" h ",":").replace(/^(\d+):/,"$1:"):"–"}<small>${ln?sleepPct+" %":""}</small></span>${ln?"":`<span class="s">letzte Nacht noch nicht synchronisiert</span>`}</div>
+        <div class="rl"><span class="k" style="color:var(--c-sleep)">Schlaf</span><span class="v">${ln?fmtH(ln.sleepH).replace(" h ",":").replace(/^(\d+):/,"$1:"):"–"}<small>${ln?sleepPct+" %":""}</small></span></div>
       </div></div>
-    ${r?`<div class="verdict"><span class="dot" style="background:${recCol}"></span><div><b>${r.t}</b><p class="small muted">${r.d}</p></div></div>`:""}
+    ${r?`<div class="verdict"><span class="dot" style="background:${recCol}"></span><div style="min-width:0;flex:1"><b>${r.t}</b><p class="small muted">${r.d}</p>${r.ill&&r.ill.level?`<p class="small" style="color:${r.ill.level===2?"var(--bad)":"var(--warn)"};margin-top:4px">Gedeckelt wegen Warnzeichen in den Vitalwerten.</p>`:""}</div>${r.g.readiness>0?`<span class="gready" title="Garmin Training Readiness"><b>${Math.round(r.g.readiness)}</b><small>Garmin</small></span>`:""}</div>`
+      :`<div class="verdict"><span class="dot" style="background:var(--muted)"></span><div><b>Keine Daten von letzter Nacht</b><p class="small muted">Uhr nicht getragen oder noch nicht synchronisiert. Heute nach Gefühl trainieren.</p></div></div>`}
     <details class="info-d"><summary>Details und Berechnung</summary><div style="padding-top:8px">
       ${r?`<div class="parts">${r.parts.map(p=>`<div class="part"><span class="small muted">${p.k}</span><div class="bar"><i style="width:${Math.round(p.v)}%;background:${p.v>=67?"var(--good)":p.v>=34?"var(--warn)":"var(--bad)"}"></i></div><span class="small">${esc(p.txt)}</span></div>`).join("")}</div>`:""}
       ${r&&r.parts.length<3?`<p class="small muted">HRV und Ruhepuls zählen ab ${r.needB} Nächten Basis (jetzt ${r.baseN}).</p>`:""}
@@ -1676,21 +1709,21 @@ function weekStripCompact(){
   const wk=isoWeek(); const w=S.weeks[wk]||{}; const days=weekDates(0); const lab=["M","D","M","D","F","S","S"], lab2=["Mo","Di","Mi","Do","Fr","Sa","So"]; const today=todayStr();
   const col={kraft:"var(--c-kraft)",lauf:"var(--c-lauf)",hyrox:"var(--c-hyrox)",other:"#8E8E93"};
   const done=days.filter(d=>actsOn(d).length).length;
-  return `<div class="sechead row between"><span>Diese Woche · ${done}${w.days?" von "+w.days:""} Trainingstage</span><button class="tiny ghost" data-act="goto" data-tab="fortschritt" data-sub="woche" style="font-size:15px">Details ›</button></div><section class="card" style="padding:12px 10px">
+  const mins=weekMinutes(wk).min; const lb=loadBalance();
+  return `<div class="sechead row between" style="flex-wrap:nowrap;gap:8px"><span style="min-width:0">Woche · ${done}${w.days?"/"+w.days:""} Tage · ${mins} min</span><button class="tiny ghost" data-act="goto" data-tab="fortschritt" data-sub="woche" style="font-size:15px">Details ›</button></div><section class="card" style="padding:12px 10px">
     <div class="wstrip">${days.map((d,i)=>{ const a=actsOn(d); const planned=(w.weekdays||[]).includes(lab2[i]);
-      return `<div class="wd${d===today?" today":""}${d>today?" fut":""}"><span class="wl">${lab[i]}</span><span class="wc${a.length?" on":""}${planned&&!a.length?" plan":""}" style="${a.length?`background:${col[a[0]]}`:""}">${new Date(d+"T12:00:00").getDate()}</span><span class="wdots">${a.slice(1).map(k=>`<i style="background:${col[k]}"></i>`).join("")}</span></div>`; }).join("")}</div></section>`;
+      return `<div class="wd${d===today?" today":""}${d>today?" fut":""}"><span class="wl">${lab[i]}</span><span class="wc${a.length?" on":""}${planned&&!a.length?" plan":""}" style="${a.length?`background:${col[a[0]]}`:""}">${new Date(d+"T12:00:00").getDate()}</span><span class="wdots">${a.slice(1).map(k=>`<i style="background:${col[k]}"></i>`).join("")}</span></div>`; }).join("")}</div>${lb?`<button class="lbal" data-act="goto" data-tab="fortschritt" data-sub="belastung"><span class="small muted" style="white-space:nowrap">Belastung vs. 4 Wochen</span><span class="small" style="white-space:nowrap"><b style="color:${lb.c}">${lb.t}</b> <span class="muted">${lb.r.toFixed(2).replace(".",",")}×</span></span></button>`:""}</section>`;
 }
 function eveningList(){
   const n=nights().filter(x=>x.sleepEnd && x.date>=daysAgo(13)).slice(0,7);
   const wk=weekDates(0); const have=nights().filter(x=>wk.includes(x.date));
   const debt=have.reduce((a,b)=>a+Math.max(0,SLEEP_GOAL-b.sleepH),0);
   const wake = n.length ? n.reduce((a,x)=>a+hm2min(x.sleepEnd),0)/n.length : null;
-  const target = wake!=null ? wake+1440-(SLEEP_GOAL*60+15) : null;
-  const mins=weekMinutes(isoWeek()).min;
+  const need=sleepNeed();
+  const target = wake!=null ? wake+1440-(Math.round(need.h*60/5)*5+15) : null;
   return `<div class="sechead">Heute Abend</div><div class="glist">
-    ${grow(I2.bed,"var(--c-sleep)","Ins Bett bis",target!=null?`für ${SLEEP_GOAL} h Schlaf`:"sobald Aufwachzeiten da sind",target!=null?min2hm(target):"–",["goto",null,null,"fortschritt","erholung"])}
-    ${grow(I2.moon,"#5E5CE6","Schlafdefizit",`diese Woche unter ${SLEEP_GOAL} h`,fmtH(debt),["goto",null,null,"fortschritt","erholung"])}
-    ${grow(I2.chart,"var(--c-strain)","Trainingszeit diese Woche","im Vergleich zu deinem Schnitt",mins+" min",["goto",null,null,"fortschritt","belastung"])}
+    ${grow(I2.bed,"var(--c-sleep)","Ins Bett bis",target!=null?`Schlafbedarf ${fmtH(need.h)}`:"sobald Aufwachzeiten da sind",target!=null?min2hm(((target%1440)+1440)%1440):"–",["goto",null,null,"fortschritt","erholung"])}
+    ${grow(I2.moon,"#5E5CE6","Schlafdefizit",`letzte 7 Nächte, unter ${SLEEP_GOAL} h`,fmtH(need.debt),["goto",null,null,"fortschritt","erholung"])}
   </div>`;
 }
 function rpeSheet(logId, mins){
@@ -1733,8 +1766,120 @@ function runRow(){
   return `<div class="sechead">Training läuft</div><div class="runbar"><div style="min-width:0"><b style="font-size:19px">${esc(d.planName||"Training")}</b><div class="small muted">${mins!=null?"seit "+mins+" min · ":""}${done} von ${all} Sätzen</div></div>
   <button class="primary" style="min-height:40px;padding:8px 18px;border-radius:20px" data-act="goto" data-tab="training">Weiter</button></div>`;
 }
+/* ===== Vitalwerte und Warnzeichen =====
+   Vorbild: WHOOP Health Monitor (jeder Wert gegen den persönlichen Normalbereich) und Oura Symptom Radar
+   (mehrere Werte weichen gleichzeitig ab → Hinweis auf Belastung oder beginnende Krankheit).
+   Normalbereich: letzte 30 Tage vor der Nacht, mindestens 7 Nächte. Tage ohne Uhr zählen nicht. */
+const VITALS=[
+  {k:"hrv", l:"HRV", u:"ms", dir:-1, log:true, dec:0, sd0:.05},
+  {k:"rhr", l:"Ruhepuls", s:"Puls", u:"bpm", dir:1, dec:0, sd0:1.5},
+  {k:"resp", l:"Atmung", s:"Atem", u:"/min", dir:1, dec:1, sd0:.4},
+  {k:"skinTemp", l:"Hauttemp.", s:"Temp", u:"°C", dir:1, dec:1, temp:true},
+  {k:"spo2", l:"SpO₂", u:"%", dir:-1, dec:0, sd0:1.5}
+];
+function wornNight(g){ return !!g && (g.sleepH>0 || g.hrv>0 || g.rhr>0); }
+function gOn(d){ return S.garmin.find(x=>x.date===d)||null; }
+/* Hauttemperatur: Garmin liefert entweder die Abweichung zur eigenen Basis (skinTempDev) oder einen Absolutwert (skinTemp) */
+function tempDev(date){
+  const g=gOn(date); if(!g) return null;
+  if(g.skinTempDev!=null && isFinite(+g.skinTempDev)) return {dev:+g.skinTempDev, src:"Garmin"};
+  if(g.skinTemp==null || !isFinite(+g.skinTemp)) return null;
+  const b=S.garmin.filter(x=>x.date<date && x.date>=addDays(date,-30) && x.skinTemp!=null && isFinite(+x.skinTemp)).map(x=>+x.skinTemp);
+  if(b.length<3) return {dev:null, need:3-b.length};
+  return {dev:+g.skinTemp-median(b), src:"eigene Basis"};
+}
+function vitalStat(V,date){
+  const g=gOn(date); if(!g) return null;
+  if(V.temp){
+    const t=tempDev(date); if(!t) return null;
+    if(t.dev==null) return {V, val:null, txt:"–", sub:`Basis in ${t.need} ${t.need===1?"Nacht":"Nächten"}`, lvl:-1};
+    const a=t.dev*V.dir; const lvl=a>=1?2:a>=.5?1:0;
+    return {V, val:t.dev, txt:(t.dev>0?"+":t.dev<0?"−":"±")+Math.abs(t.dev).toFixed(1).replace(".",","), sub:"zur Basis", lvl, dev:t.dev};
+  }
+  const x=+g[V.k]; if(!(x>0)) return null;
+  const rows=S.garmin.filter(r=>r.date<date && r.date>=addDays(date,-30) && +r[V.k]>0).map(r=>V.log?Math.log(+r[V.k]):+r[V.k]);
+  const fmtV=v=>V.dec?v.toFixed(V.dec).replace(".",","):String(Math.round(v));
+  if(rows.length<7) return {V, val:x, txt:fmtV(x), sub:`Basis ${rows.length}/7 Nächte`, lvl:-1};
+  const mean=rows.reduce((a,b)=>a+b,0)/rows.length;
+  const sd=Math.max(V.sd0, Math.sqrt(rows.reduce((a,b)=>a+(b-mean)**2,0)/(rows.length-1)));
+  const xv=V.log?Math.log(x):x; const z=(xv-mean)/sd; const a=z*V.dir;
+  const lo=V.log?Math.exp(mean-sd):mean-sd, hi=V.log?Math.exp(mean+sd):mean+sd;
+  return {V, val:x, txt:fmtV(x), sub:`normal ${fmtV(lo)}–${fmtV(hi)}`, lvl:a>=2?2:a>=1?1:0, z};
+}
+/* Warnzeichen: 0 keine, 1 leicht, 2 deutlich. Braucht wie bei Oura mindestens 7 gemessene Nächte in 14 Tagen. */
+function illness(date){
+  const g=gOn(date); if(!wornNight(g)) return {level:0, hits:[], ok:false};
+  const n14=S.garmin.filter(x=>x.date<=date && x.date>addDays(date,-14) && wornNight(x)).length;
+  const st=VITALS.map(V=>vitalStat(V,date)).filter(Boolean);
+  const hits=st.filter(s=>s.lvl>=1);
+  const pts=hits.reduce((a,s)=>a+s.lvl,0);
+  const tempBad=hits.some(s=>s.V.temp && s.lvl>=2);
+  let level=0;
+  /* Rücktest auf Lucas Daten (Okt–Dez 2026): HRV und Ruhepuls allein schlugen in 7 von 36 Nächten an, fast immer
+     Freitag/Samstag (Ausgang, spät ins Bett). Das deckt schon die Erholung ab. Ein Warnzeichen braucht deshalb
+     Temperatur oder Atmung (typisch für Infekte) plus mindestens einen weiteren auffälligen Wert. */
+  const inf=hits.some(s=>s.V.k==="skinTemp"||s.V.k==="resp");
+  if(n14>=7 && inf && hits.length>=2){ level=(pts>=4 || tempBad)?2:1; }
+  return {level, hits, st, ok:n14>=7, n14};
+}
+function vitalsCard(){
+  const ln=lastNight(); const date=ln?ln.date:null;
+  if(!date || !wornNight(gOn(date))) return "";
+  const I=illness(date); const st=I.st||[];
+  if(!st.length) return "";
+  const col=l=>l>=2?"var(--bad)":l===1?"var(--warn)":l===0?"var(--good)":"var(--muted)";
+  const head = !I.ok ? `<span class="pill">Basis ${I.n14}/7 Nächte</span>`
+    : I.level===2 ? `<span class="pill bad">Deutliche Warnzeichen</span>`
+    : I.level===1 ? `<span class="pill warn">Leichte Warnzeichen</span>`
+    : I.hits.length ? `<span class="pill warn">${I.hits.length===1?"1 Wert":I.hits.length+" Werte"} auffällig</span>` : `<span class="pill good">Alles normal</span>`;
+  const why = I.level>=1 ? `<p class="small" style="margin:0">${I.level===2?"Typisch für einen beginnenden Infekt oder Überlastung: heute Ruhetag, viel trinken, früh schlafen. Bei Fieber kein Training.":"Heute eher locker trainieren und auf Halsweh oder Müdigkeit achten."} <span class="muted">Auch Alkohol, spätes Essen oder ein warmes Zimmer können das auslösen.</span></p>` : "";
+  return `<section class="card vitals"><div class="row between" style="flex-wrap:nowrap;gap:8px"><h3 style="margin:0">Vitalwerte <span class="small muted" style="font-weight:400">· ${fmtDate(date)}</span></h3>${head}</div>${why}
+    <div class="vgrid">${st.map(s=>`<button class="vcell" data-act="goto" data-tab="fortschritt" data-sub="erholung"><span class="vk"><i style="background:${col(s.lvl)}"></i>${s.V.l}</span><span class="vv">${s.txt}<small>${s.V.u}</small></span><span class="vs">${s.sub}</span></button>`).join("")}</div>
+  </section>`;
+}
+
+/* ===== Belastungsbalance: 7 Tage gegen 4 Wochen (Polar «Strain/Tolerance», Oura «Activity Balance») ===== */
+function loadBalance(){
+  const today=todayStr(); const days=[]; for(let i=1;i<=28;i++) days.push(addDays(today,-i));
+  const worn=days.filter(d=>{ const g=gOn(d); return S.logs.some(l=>l.date===d) || (g && (wornNight(g) || (g.steps||0)>=500)); });
+  if(worn.length<21) return null;
+  const s=d=>dayStrain(d).strain||0;
+  const a7=days.slice(0,7).filter(d=>worn.includes(d)); if(a7.length<4) return null;
+  const acute=a7.reduce((a,d)=>a+s(d),0)/a7.length, chronic=worn.reduce((a,d)=>a+s(d),0)/worn.length;
+  if(!(chronic>0)) return null;
+  const r=acute/chronic;
+  const t=r<.8?["Unter deinem Niveau","var(--c-lauf)"]:r<=1.3?["Im Rahmen","var(--good)"]:r<=1.5?["Erhöht","var(--warn)"]:["Deutlich erhöht","var(--bad)"];
+  return {r, acute, chronic, t:t[0], c:t[1]};
+}
+
+/* ===== Schlafbedarf (Idee wie WHOOP «Sleep Need»): Grundbedarf + Abbau Schlafdefizit + Zuschlag nach harter Belastung ===== */
+function sleepNeed(){
+  const wk=nights().filter(x=>x.date>daysAgo(7));
+  const debt=wk.reduce((a,b)=>a+Math.max(0,SLEEP_GOAL-b.sleepH),0);
+  const st=dayStrain(todayStr()).strain||0;
+  const extraDebt=Math.min(1,debt/7), extraStrain=Math.min(.5,Math.max(0,st-10)*.05);
+  return {h:SLEEP_GOAL+extraDebt+extraStrain, debt, extraDebt, extraStrain};
+}
+
+/* ===== Tag in Kacheln ===== */
+function dtile(color,icon,title,val,unit,sub,sub2,pct){
+  return `<button class="tile dtile" data-act="goto" data-tab="fortschritt" data-sub="${sub2}"><span class="tt" style="color:${color}">${icon}${title}</span><span class="tv">${val}<small>${unit||""}</small></span>${pct!=null?`<span class="bar"><i style="width:${Math.min(100,pct)}%;background:${color}"></i></span>`:`<span class="bar" style="visibility:hidden"></span>`}<span class="ts">${sub||""}</span></button>`;
+}
+function dayTiles(){
+  const g=gOn(todayStr())||{}; const t=stepsOn(todayStr()); const k=kcalOn(todayStr());
+  const STEP_I='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 3c1.7 0 3 2 3 4.5S9.7 12 8 12 5 10 5 7.5 6.3 3 8 3zm-2 11h4v2.5a2 2 0 0 1-4 0zM16 7c1.7 0 3 2 3 4.5S17.7 16 16 16s-3-2-3-4.5S14.3 7 16 7zm-2 11h4v1.5a2 2 0 0 1-4 0z"/></svg>';
+  const stress=g.stress>0?g.stress:null, bb=g.bodyBattery>0?g.bodyBattery:null;
+  const stxt=stress==null?"":stress<26?"ruhig":stress<51?"leicht":stress<76?"mittel":"hoch";
+  return `<div class="sechead">Heute${g.syncedAt?` · Stand ${new Date(g.syncedAt).toLocaleTimeString("de-CH",{hour:"2-digit",minute:"2-digit"})}`:""}</div><div class="tiles">
+    ${dtile("var(--c-veg)",STEP_I,"Schritte",t!=null?fmtInt(t):"–","",`Ziel ${fmtInt(STEP_GOAL)}`,"schritte",t!=null?t/STEP_GOAL*100:0)}
+    ${dtile(KCAL_COL,I_FLAME,"Kalorien",k?fmtInt(k.t):"–","kcal",k?`${fmtInt(k.a)} aktiv`:"noch keine Daten","kalorien")}
+    ${bb!=null||stress!=null?dtile("var(--c-lauf)",I2.bolt,"Body Battery",bb!=null?bb:"–","",bb!=null?"Höchstwert heute":"","erholung",bb)+dtile("var(--c-ruhe)",I2.heart,"Stress",stress!=null?stress:"–","",stress!=null?"Ø "+stxt:"","erholung",stress):""}
+  </div>`;
+}
+
 function vToday(){
-  return `${ringsCard()}${runRow()}${weekBanner()}${weighRow()}${getDraft()?"":nextRow()}${todayActivities()}${stepsRow()}${kcalRow()}${weekStripCompact()}${eveningList()}`;
+  /* Reihenfolge nach Entscheidung: Wie erholt bin ich? → Warnzeichen? → Was steht an? → Tag → Woche → Abend */
+  return `${ringsCard()}${vitalsCard()}${weekBanner()}${runRow()}${getDraft()?"":nextRow()}${todayActivities()}${weighRow()}${dayTiles()}${weekStripCompact()}${eveningList()}`;
 }
 
 /* ===== Fortschritt: Health-style summary + detail ===== */
@@ -1896,7 +2041,8 @@ function dayCard(){
 
 
 /* ===== steps ===== */
-function stepsOn(d){ const g=S.garmin.find(x=>x.date===d); return g&&g.steps!=null?g.steps:null; }
+/* Vergangene Tage ohne Uhr (kaum Schritte, keine Nacht gemessen) gelten als «keine Daten», nicht als 0 */
+function stepsOn(d){ const g=S.garmin.find(x=>x.date===d); if(!g||g.steps==null) return null; if(d<todayStr() && g.steps<500 && !wornNight(g)) return null; return g.steps; }
 const fmtInt = n => Math.round(n).toLocaleString("de-CH");
 function stepsRow(){
   const t=stepsOn(todayStr()); const g=S.garmin.find(x=>x.date===todayStr());

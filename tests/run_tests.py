@@ -24,6 +24,9 @@ for i in range(10):
 docs[f"logs/h"]={"date":D(8),"planId":"hyrox","planName":"Hyrox","kind":"hyrox","rpe":7,"durationMin":39,"savedAt":f"{D(8)}T14:28:00","entries":[]}
 docs[f"garmin/{D(8)}"]["activities"]=[{"type":"hiit","name":"HIIT","start":"13:50","min":38,"avgHr":149,"maxHr":191}]
 docs[f"garmin/{D(9)}"]["activities"]=[{"type":"strength_training","name":"Krafttraining","start":"21:00","min":50,"avgHr":120,"maxHr":160}]
+for i in range(1,10): docs[f"garmin/{D(i)}"]["resp"]=14.0+(i%3)*0.2
+for i in (0,1): docs[f"garmin/{D(i)}"].update({"resp":17.0,"skinTempDev":1.2})  # beide Nächte, damit der Test vor und nach 06:30 gilt
+docs[f"garmin/{D(11)}"]={"date":D(11),"steps":200}
 docs=json.loads(json.dumps(docs))
 for k in docs: docs[k]["_u"]=1
 CASES=[
@@ -46,6 +49,12 @@ CASES=[
  ("Back-off: 3. Satz leichter → nicht steigern", "progression({name:'Kabel-Curls',reps:'8-12'}).kind", "reps"),
  ("Hyrox in der App + HIIT von Garmin = eine Einheit", "dayStrain(daysAgo(8)).items.filter(i=>i.kind!=='alltag').length", 1),
  ("Garmin-Kraft ohne App-Training zählt weiter", "dayStrain(daysAgo(9)).items.filter(i=>i.kind!=='alltag').length", 1),
+ ("Warnzeichen: Hauttemperatur +1,2 °C und Atmung hoch → deutlich", "illness(todayStr()).level", 2),
+ ("Warnzeichen: normale Nacht → keine", "illness(daysAgo(2)).level", 0),
+ ("Warnzeichen deckeln die Erholung auf Rot (≤ 33)", "(()=>{const r=recovery(); return r.ill.level===2 && r.score<=33;})()", True),
+ ("Tag ohne Uhr (200 Schritte, keine Nacht) zählt nicht als Schritt-Tag", "stepsOn(daysAgo(11))", None),
+ ("Belastungsbalance braucht 21 Tage mit Daten", "loadBalance()", None),
+ ("Hauttemperatur +0,6 °C = gelb", "(()=>{const g=gOn(daysAgo(0)); const o=g.skinTempDev; g.skinTempDev=0.6; const l=vitalStat(VITALS[3],daysAgo(0)).lvl; g.skinTempDev=o; return l;})()", 1),
  ("Rotation: nächster Plan = am längsten nicht trainiert (Push)", "(()=>{const h=nextRow(); return /Push/.test(h);})()", True),
 ]
 async def main():
