@@ -1722,7 +1722,7 @@ function eveningList(){
   const need=sleepNeed();
   const target = wake!=null ? wake+1440-(Math.round(need.h*60/5)*5+15) : null;
   return `<div class="sechead">Heute Abend</div><div class="glist">
-    ${grow(I2.bed,"var(--c-sleep)","Ins Bett bis",target!=null?`Schlafbedarf ${fmtH(need.h)}`:"sobald Aufwachzeiten da sind",target!=null?min2hm(((target%1440)+1440)%1440):"–",["goto",null,null,"fortschritt","erholung"])}
+    ${grow(I2.bed,"var(--c-sleep)","Ins Bett bis",target!=null?`Schlafbedarf ${fmtH(need.h)}${need.src?" (Garmin)":""}`:"sobald Aufwachzeiten da sind",target!=null?min2hm(((target%1440)+1440)%1440):"–",["goto",null,null,"fortschritt","erholung"])}
     ${grow(I2.moon,"#5E5CE6","Schlafdefizit",`letzte 7 Nächte, unter ${SLEEP_GOAL} h`,fmtH(need.debt),["goto",null,null,"fortschritt","erholung"])}
   </div>`;
 }
@@ -1819,7 +1819,9 @@ function illness(date){
      Freitag/Samstag (Ausgang, spät ins Bett). Das deckt schon die Erholung ab. Ein Warnzeichen braucht deshalb
      Temperatur oder Atmung (typisch für Infekte) plus mindestens einen weiteren auffälligen Wert. */
   const inf=hits.some(s=>s.V.k==="skinTemp"||s.V.k==="resp");
-  if(n14>=7 && inf && hits.length>=2){ level=(pts>=4 || tempBad)?2:1; }
+  /* «Deutlich» nur mit erhöhter Hauttemperatur, sonst höchstens «leicht» */
+  const tempHit=hits.some(s=>s.V.temp);
+  if(n14>=7 && inf && hits.length>=2){ level=(tempBad || (tempHit && pts>=4))?2:1; }
   return {level, hits, st, ok:n14>=7, n14};
 }
 function vitalsCard(){
@@ -1856,6 +1858,10 @@ function loadBalance(){
 function sleepNeed(){
   const wk=nights().filter(x=>x.date>daysAgo(7));
   const debt=wk.reduce((a,b)=>a+Math.max(0,SLEEP_GOAL-b.sleepH),0);
+  /* Garmin rechnet selbst einen Schlafbedarf (Basis + Training + Schlafhistorie + HRV). Wenn vorhanden, gilt der. */
+  const end=new Date().getHours()<12?todayStr():addDays(todayStr(),1);
+  const gm=(gOn(end)||{}).sleepNeedMin || (gOn(addDays(end,-1))||{}).needNext;
+  if(gm>0) return {h:gm/60, debt, extraDebt:0, extraStrain:0, src:"Garmin"};
   const st=dayStrain(todayStr()).strain||0;
   const extraDebt=Math.min(1,debt/7), extraStrain=Math.min(.5,Math.max(0,st-10)*.05);
   return {h:SLEEP_GOAL+extraDebt+extraStrain, debt, extraDebt, extraStrain};
