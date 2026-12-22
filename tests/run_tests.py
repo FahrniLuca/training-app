@@ -55,6 +55,7 @@ CASES=[
  ("Tag ohne Uhr (200 Schritte, keine Nacht) zählt nicht als Schritt-Tag", "stepsOn(daysAgo(11))", None),
  ("Belastungsbalance braucht 21 Tage mit Daten", "loadBalance()", None),
  ("Hauttemperatur +0,6 °C = gelb", "(()=>{const g=gOn(daysAgo(0)); const o=g.skinTempDev; g.skinTempDev=0.6; const l=vitalStat(VITALS[3],daysAgo(0)).lvl; g.skinTempDev=o; return l;})()", 1),
+ ("Einarmig: 4 Zeilen (2 pro Arm) = 2 Sätze Rücken", "(()=>{S.logs.unshift({date:todayStr(),entries:[{name:'Einarmiges Kabelrudern',muscle:'Rücken',sets:[{w:42,r:8,rir:2},{w:42,r:8,rir:2},{w:42,r:8,rir:2},{w:42,r:8,rir:2}]}]}); const v=setsPerMuscle(todayStr())['Rücken']; S.logs.shift(); return v;})()", 2),
  ("Rotation: nächster Plan = am längsten nicht trainiert (Push)", "(()=>{const h=nextRow(); return /Push/.test(h);})()", True),
 ]
 async def main():
