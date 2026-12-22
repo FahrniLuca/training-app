@@ -316,6 +316,35 @@ body{min-height:calc(100% + env(safe-area-inset-top,0px))}
 input.num.done{color:var(--good)}
 .savebar{position:fixed;z-index:19;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));margin:0 auto;max-width:540px;bottom:calc(max(8px, calc(env(safe-area-inset-bottom,0px) - 18px)) + 72px);min-height:48px;border-radius:24px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .draftpad{height:64px}
+.dock{position:fixed;z-index:19;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));margin:0 auto;max-width:540px;bottom:calc(max(8px, calc(env(safe-area-inset-bottom,0px) - 18px)) + 72px);display:flex;gap:8px}
+.dock .savebtn{min-height:52px;border-radius:26px;padding:0 22px;box-shadow:0 6px 24px rgba(0,0,0,.5);flex:none}
+.resttimer{flex:1;min-width:0;min-height:52px;border-radius:26px;display:flex;align-items:center;gap:10px;padding:6px 16px;background:var(--surface2);color:var(--fg);box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:left;transition:background .3s}
+.resttimer .rt-ic{display:flex;color:var(--muted)}
+.resttimer .rt-tx{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.resttimer .rt-tx b{font-size:20px;font-variant-numeric:tabular-nums}
+.resttimer .rt-tx small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.resttimer.go{background:color-mix(in srgb,var(--good) 30%,var(--surface2))}
+.resttimer.go .rt-ic,.resttimer.go small{color:var(--good)}
+.resttimer.late{background:color-mix(in srgb,var(--warn) 22%,var(--surface2))}
+.resttimer.late .rt-ic,.resttimer.late small{color:var(--warn)}
+.linkbtn{background:none;border:0;padding:4px 0;min-height:0;color:var(--accent);font-weight:500;text-align:left}
+.linkbtn.small{font-size:14px}
+.recs{display:grid;gap:2px}
+details.rec>summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;padding:10px 0}
+details.rec>summary::-webkit-details-marker{display:none}
+details.rec>summary b{flex:1;min-width:0;font-weight:600}
+details.rec>summary .plate{flex:none}
+details.rec .chev,details.wk .chev{flex:none;color:var(--muted);transition:transform .2s}
+details.rec[open] .chev,details.wk[open] .chev{transform:rotate(180deg)}
+details.rec>p{margin:0 0 8px 22px}
+.wklist{padding:0}
+details.wk{border-bottom:1px solid var(--line);padding:0 16px}
+details.wk:last-child{border-bottom:0}
+details.wk>summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;min-height:52px;padding:8px 0}
+details.wk>summary::-webkit-details-marker{display:none}
+.wk-t{flex:1;min-width:0;font-weight:600}
+details.wk>p,details.wk>div{margin:0 0 12px}
+
 .runbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:color-mix(in srgb,var(--acc) 18%,var(--surface));border-radius:var(--r);padding:12px 16px}
 #scroller{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
@@ -355,7 +384,7 @@ input.num.done{color:var(--good)}
   <a href="#training" data-tab="training"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10v4M21 10v4M6 7v10M18 7v10M6 12h12"/></svg>Training</a>
   <a href="#fortschritt" data-tab="fortschritt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19h16M6 15l4-4 3 3 5-6"/></svg>Fortschritt</a>
   <a href="#essen" data-tab="essen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v6M7 3v6M17 21V3c-2 1-3 4-3 7h3"/></svg>Essen</a>
-  <a href="#coach" data-tab="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>Coach</a>
+  <a href="#wissen" data-tab="wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>Wissen</a>
 </nav>
 
 <script>
@@ -511,7 +540,7 @@ window.SPLITS = {
  6:{name:"Push / Pull / Beine ×2", days:"Push · Pull · Beine · Push · Pull · Beine. Hyrox ersetzt eine Einheit oder findet mindestens 3 h nach einem Oberkörpertag statt.", why:"Jeder Muskel 2×. Wenn du dich nicht erholst, lieber auf 5 Tage gehen."}
 };
 
-window.NUTRI = function(kg){
+window.NUTRI = function(kg,part){
   const lo=Math.round(kg*1.6/5)*5, hi=Math.round(kg*2.2), cut=Math.round(kg*2.0/5)*5;
   const kh1=Math.round(kg*1), kh2=Math.round(kg*2);
   const ph = (cls,label)=>`<span class="phase ${cls}">${label}</span>`;
@@ -529,15 +558,15 @@ window.NUTRI = function(kg){
                  ["--c-carb","Kohlenhydrate","1–2 Fäuste","Reis, Kartoffeln, Pasta, Haferflocken, Brot. Mehr an Trainingstagen."],
                  ["--c-fat","Fett","1 Daumen","Rapsöl zum Anbraten, Olivenöl, Oliven, Feta, Butter sparsam."]];
   const day = (rows)=>`<div class="tablewrap"><table><tbody>${rows.map(r=>`<tr><td class="small muted" style="white-space:nowrap">${r[0]}</td><td>${r[1]}</td><td class="num" style="text-align:right;white-space:nowrap">${r[2]}</td></tr>`).join("")}</tbody></table></div>`;
-  return `<section class="card hero-n">
+  const html = `<section class="card hero-n">
     <div class="row between"><h2>Dein Tagesziel</h2><span class="pill">bei ${kg.toFixed(1)} kg</span></div>
     <div class="grid2">
-      <div class="stat tint" style="--t:var(--c-prot)"><span>Protein pro Tag</span><b>${lo}–${cut}</b><span>g · mind. ${lo} g, ideal ~${cut} g. Über ${hi} g bringt nichts mehr (Morton 2018)</span></div>
+      <div class="stat tint" style="--t:var(--c-prot)"><span>Protein pro Tag</span><b>${lo}–${cut}</b><span>g, ideal ~${cut} g</span></div>
       <div class="stat tint" style="--t:var(--c-carb)"><span>Pro Mahlzeit</span><b>30–40</b><span>g Protein, 4× täglich</span></div>
       <div class="stat tint" style="--t:var(--c-veg)"><span>Abnahme pro Woche</span><b>0,3–0,6</b><span>kg im Wochenschnitt</span></div>
     </div>
-    <p class="small muted">Kalorien musst du nicht zählen. Du steuerst über die Portionen unten und das Wochenmittel deines Gewichts.</p>
-  </section>
+    <p class="small muted">Kalorien musst du nicht zählen. Du steuerst über die Portionen und das Wochenmittel deines Gewichts.</p>
+  </section><!--KNOW-->
 
   <section class="card">
     <h2>Teller ohne Zählen</h2>
@@ -603,6 +632,8 @@ window.NUTRI = function(kg){
       <p class="small muted">Prüf die Menge auf deinen Packungen. Bei Unsicherheit: Apotheke oder Hausarzt.</p>`)}
     </div>
   </section>`;
+  const [goal,know]=html.split("<!--KNOW-->");
+  return part==="goal"?goal:part==="know"?know:html;
 };
 
 /* ---------- utils ---------- */
@@ -827,11 +858,11 @@ function syncSheet(){
 }
 
 /* ---------- routing ---------- */
-const TABS = {heute:"Heute", training:"Training", fortschritt:"Fortschritt", essen:"Ernährung", coach:"Coach"};
-const OLD_HASH = {plaene:"training", laufen:"fortschritt", koerper:"fortschritt"};
+const TABS = {heute:"Heute", training:"Training", fortschritt:"Fortschritt", essen:"Essen", wissen:"Wissen"};
+const OLD_HASH = {plaene:"training", laufen:"fortschritt", koerper:"fortschritt", coach:"training"};
 let tab = "heute";
 let ui = lsGet("tb_ui", {progEx:null, editPlan:null});
-function route(){ let h=location.hash.slice(1); if(OLD_HASH[h]) h=OLD_HASH[h]; tab = TABS[h] ? h : "heute"; render(); scrollTop(); }
+function route(){ let h=location.hash.slice(1); if(h==="coach"){ ui.trainSub="woche"; } if(OLD_HASH[h]) h=OLD_HASH[h]; tab = TABS[h] ? h : "heute"; render(); scrollTop(); }
 window.addEventListener("hashchange", route);
 
 let rendering=false, pendingRender=false;
@@ -845,7 +876,7 @@ function render(){
   $("#hdrTitle").textContent = TABS[tab];
   $("#hdrDate").textContent = new Date().toLocaleDateString("de-CH",{weekday:"long",day:"numeric",month:"long"});
   const v=$("#view");
-  v.innerHTML = ({heute:vToday, training:vTraining, fortschritt:vProgress, essen:vEssen, coach:vCoach}[tab])();
+  v.innerHTML = ({heute:vToday, training:vTraining, fortschritt:vProgress, essen:vEssen, wissen:vWissen}[tab])();
   bind();
   rendering=false;
 }
@@ -928,7 +959,7 @@ function vDraft(d){
   ${cardio?"":`<section class="card"><div class="row"><select id="d_addsel" aria-label="Übung hinzufügen"><option value="">Übung hinzufügen …</option>${MUSCLES.map(m=>`<optgroup label="${m}">${LIB.filter(l=>l[1]===m).map(l=>`<option>${esc(l[0])}</option>`).join("")}</optgroup>`).join("")}</select><button data-act="addex">Hinzufügen</button></div>
   <label class="f">Notiz<textarea id="d_note" rows="2" placeholder="Wie lief's? Schmerzen, Schlaf, Energie …">${esc(d.note||"")}</textarea></label></section>`}
   <button class="ghost" data-act="cancel">Abbrechen ohne Speichern</button>
-  <div class="draftpad"></div><button class="primary savebar" data-act="finish">Training speichern</button>`;
+  <div class="draftpad"></div><div class="dock">${cardio?"":`<button class="resttimer" id="restTimer" data-act="restreset" aria-label="Pausen-Timer, antippen setzt ihn auf 0">${restInner(d)}</button>`}<button class="primary savebtn" data-act="finish">Speichern</button></div>`;
 }
 function exCard(e,i){
   const last = lastSetsFor(e.name);
@@ -1238,11 +1269,6 @@ function vSchlaf(){
     <label class="f">Aufgewacht am<input type="date" id="sl_date" value="${todayStr()}"></label>
     <div class="form g2"><label class="f">Stunden<input class="num" inputmode="decimal" id="sl_h" placeholder="7"></label><label class="f">Minuten<input class="num" inputmode="numeric" id="sl_m" placeholder="30"></label></div>
     <button data-act="addsleep">Schlaf speichern</button>
-  </section>
-  <section class="card">
-    <h3>Warum genug Schlaf zählt</h3>
-    <p class="small">Mit 6 Stunden oder weniger sinkt die Leistung messbar: Maximalkraft wenig, Kraftausdauer und Ausdauer deutlich. Mehrere kurze Nächte wirken stärker als eine. Was das für dein heutiges Training heisst, steht jeden Morgen oben im Training-Tab.</p>
-    <p class="src">Craven et al. 2022; Lamon et al. 2021 (Details im Coach-Tab).</p>
   </section>`;
 }
 
@@ -1314,11 +1340,11 @@ function foodsCard(){
 function vEssen(){
   const bw=bwSorted(); const kg=bw.length?bw.at(-1).kg:80;
   const sub = ui.foodSub==="liste"?"liste":"plan";
-  const seg = segBar("foodSub",[["plan","Ernährung"],["liste","Einkaufsliste"]],sub);
+  const seg = segBar("foodSub",[["plan","Essensplan"],["liste","Einkaufsliste"]],sub);
   if(sub==="liste") return seg+vShop();
   const N = window.NUTRI;
   if(!N) return seg+`<section class="card"><p class="muted">Ernährungsteil wird vorbereitet.</p></section>`;
-  return seg+mealPlanCard()+N(kg)+foodsCard();
+  return seg+mealPlanCard()+N(kg,"goal")+`<p class="secfoot"><button class="linkbtn" data-act="goto" data-tab="wissen" data-sub="essen">Teller-Regel, Essen ums Training, Supplements › Wissen</button></p>`;
 }
 const chf = v => v==null?"–":"CHF "+Number(v).toFixed(2);
 function vShop(){
@@ -1356,31 +1382,90 @@ function vCoach(){
     <div class="seg" role="group" aria-label="Trainingstage">${[2,3,4,5,6].map(n=>`<button data-act="setdays" data-n="${n}" aria-pressed="${w.days===n}" aria-label="${n} Tage">${n}</button>`).join("")}</div>
     <div class="eyebrow">An welchen Tagen?</div>
     <div class="daypick">${wd.map((d,i)=>`<label><input type="checkbox" id="wd_${i}" data-act="wdtoggle" ${ (w.weekdays||[]).includes(d)?"checked":""}><span>${d}</span></label>`).join("")}</div>
-    ${unlocked()&&w.days?splitFor(w.days):""}
   </section>
   <section class="card">
     <div class="exhead" style="align-items:center"><div style="min-width:0"><h2>Ferienmodus</h2><p class="small muted">Pausiert Trainingsvorgaben, z. B. in den Ferien oder bei Krankheit.</p></div>
     <button class="switch" role="switch" aria-checked="${!!(prof().vacation&&prof().vacation.on)}" data-act="vacation" aria-label="Ferienmodus"><span></span></button></div>
   </section>
   ${unlocked()? (c? `<section class="card">
-      <div class="row between"><h2>Empfehlungen</h2><span class="pill acc">${fmtDate(c.updatedAt)}</span></div>
-      ${c.summary?`<p>${esc(c.summary)}</p>`:""}
-      <div class="list">${(c.recommendations||[]).map(r=>`<div class="li" style="align-items:flex-start"><span class="plate" style="background:${r.priority==="hoch"?"var(--plate-red)":r.priority==="mittel"?"var(--plate-yellow)":"var(--plate-green)"};margin-top:7px"></span><div class="t"><b>${esc(r.title)}</b><span class="small">${esc(r.text)}</span>${r.source?`<span class="src">Quelle: ${esc(r.source)}</span>`:""}</div></div>`).join("")}</div>
+      <div class="row between"><h2>Coach</h2><span class="pill acc">${fmtDate(c.updatedAt)}</span></div>
+      ${c.summary?(()=>{ const m=String(c.summary).match(/^(.+?[.!?])\s(.+)$/s); return m?`<details class="rec sum"><summary><span class="small" style="flex:1;min-width:0;color:var(--fg)">${esc(m[1])}</span><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></summary><p class="small" style="margin:0 0 8px">${esc(m[2])}</p></details>`:`<p class="small">${esc(c.summary)}</p>`; })():""}
+      <div class="recs">${(c.recommendations||[]).map(r=>`<details class="rec"><summary><span class="plate" style="background:${r.priority==="hoch"?"var(--plate-red)":r.priority==="mittel"?"var(--plate-yellow)":"var(--plate-green)"}"></span><b>${esc(r.title)}</b><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></summary><p class="small">${esc(r.text)}</p>${r.source?`<p class="src">Quelle: ${esc(r.source)}</p>`:""}</details>`).join("")}</div>
     </section>` : `<section class="card"><h2>Empfehlungen</h2><p class="muted">Der nächste Wochen-Check-in schreibt hier deine Empfehlungen hinein.</p></section>`)
   : `<section class="card"><div class="lock"><span class="plate" style="background:var(--plate-yellow);margin-top:6px"></span><div><h3>Empfehlungen ab ${fmtDate(prof().unlockDate)}</h3><p class="small muted">Dann wertet der erste Wochen-Check-in deine Trainings, dein Gewicht und deine Garmin-Daten aus. Du bekommst eine Nachricht aufs Handy.</p></div></div></section>`}
-  <section class="card">
-    <h2>Grundlagen</h2>
-    <p class="small muted">Worauf sich die Empfehlungen stützen. Jeder Punkt mit Studienlage und Sicherheit.</p>
-    ${EVIDENCE.length?EVIDENCE.filter(e=>!(e.t.startsWith("Wiedereinstieg") && todayStr()>="2026-11-22")).map(e=>`<details><summary>${esc(e.t)} <span class="pill ${e.c==="hoch"?"good":e.c==="mittel"?"warn":""}">Evidenz ${esc(e.c)}</span></summary><div><p>${esc(e.r)}</p>${e.s.map(s=>`<p class="src">${s.u?`<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.n)}</a>`:esc(s.n)}</p>`).join("")}</div></details>`).join(""):`<p class="muted">Wird geladen.</p>`}
-  </section>`;
+  <p class="secfoot"><button class="linkbtn" data-act="goto" data-tab="wissen" data-sub="training">Worauf sich die Empfehlungen stützen › Wissen</button></p>`;
 }
+
+/* ---------- Wissen: alles Hintergrundwissen an einem Ort, nach Kategorie ---------- */
+const WISSEN_CAT = {
+  training:["Sätze pro Muskel und Woche","Jeden Muskel 2× pro Woche","Wiederholungen und Nähe zum Versagen","Satzpausen","Steigerung und Deload","Übungen mit Belastung in der Dehnung","Bizeps: verschiedene Armpositionen","Seitliche Schulter","Beine, Gesäss, Waden","Hyrox und Laufen neben Kraft"],
+  erholung:["Schlaf und Training","Ruhepuls und HRV als Erholungszeichen","Wiedereinstieg nach Krankheit"],
+  essen:["Protein","Fett verlieren und Muskeln aufbauen","Essen vor Ausdauer","Kreatin","Vitamin D, Magnesium, Zink"],
+  messen:["Kalorien der Uhr sind ungenau"]
+};
+function evItem(e){ return `<details class="wk"><summary><span class="wk-t">${esc(e.t)}</span><span class="pill ${e.c==="hoch"?"good":e.c==="mittel"?"warn":""}">Belege ${esc(e.c)}</span><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></summary><p class="small">${esc(e.r)}</p>${(e.s||[]).map(x=>`<p class="src">${x.u?`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`:esc(x.n)}</p>`).join("")}</details>`; }
+function wkText(t,body){ return `<details class="wk"><summary><span class="wk-t">${t}</span><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></summary>${body}</details>`; }
+function evList(cat){ const L=WISSEN_CAT[cat].map(t=>EVIDENCE.find(e=>e.t===t)).filter(Boolean); return L.length?`<div class="glist wklist">${L.map(evItem).join("")}</div>`:""; }
+function vWissen(){
+  const cats=[["training","Training"],["erholung","Erholung"],["essen","Essen"],["messen","Messwerte"]];
+  const sub=cats.some(c=>c[0]===ui.wisSub)?ui.wisSub:"training";
+  const seg=segBar("wisSub",cats,sub);
+  const intro=t=>`<p class="secfoot" style="margin-top:2px">${t}</p>`;
+  const kg=(bwSorted().at(-1)||{}).kg||80;
+  if(sub==="training") return seg+intro("Kraftaufbau aus Studien. Die Markierung zeigt, wie sicher die Belege sind.")
+    +`<div class="sechead">Aus Studien</div>`+evList("training")
+    +`<div class="sechead">Aufteilung je nach Trainingstagen</div><div class="glist wklist">${Object.entries(window.SPLITS||{}).map(([n,x])=>wkText(`${n} Tage · ${esc(x.name)}`,`<p class="small">${esc(x.days)}</p><p class="small muted">${esc(x.why)}</p>`)).join("")}</div>`;
+  if(sub==="erholung") return seg+intro("Schlaf, Erholung und was die Vitalwerte bedeuten.")
+    +`<div class="sechead">Aus Studien</div>`+evList("erholung")
+    +`<div class="sechead">So liest die App deine Nacht</div><div class="glist wklist">`
+    +wkText("Warnzeichen in den Vitalwerten",`<p class="small">Die App vergleicht HRV, Ruhepuls, Atmung, Hauttemperatur und SpO₂ mit deinen eigenen letzten 30 Tagen. Ein Warnzeichen gibt es erst ab 7 gemessenen Nächten in 14 Tagen, und nur wenn Atmung oder Hauttemperatur auffällig sind plus ein weiterer Wert. HRV und Ruhepuls allein schlagen oft nach einem Ausgang an, das deckt schon die Erholung ab. «Deutlich» gibt es nur mit erhöhter Hauttemperatur.</p><p class="small">Leichte Warnzeichen deckeln die Erholung bei 49 %, deutliche bei 33 %.</p>`)
+    +wkText("Bettzeit am Abend",`<p class="small">Basis ist Garmins Schlafbedarf, sonst 8 Stunden. Dazu kommt ein Ausgleich für fehlenden Schlaf der letzten Nächte (höchstens 1 Stunde) und ein Zuschlag nach harten Tagen.</p>`)
+    +`</div>`;
+  if(sub==="essen") return seg+intro("Essen ohne Kalorienzählen, rund ums Training und deine Lebensmittel.")
+    +(window.NUTRI?window.NUTRI(kg,"know"):"")
+    +`<div class="sechead">Aus Studien</div>`+evList("essen")
+    +foodsCard();
+  return seg+intro("Wie die App ihre Zahlen berechnet und wie genau die Uhr misst.")
+    +`<div class="glist wklist">`
+    +wkText("Erholung und Belastung",`<div style="display:grid;gap:8px">${FORMULAS()}</div>`)
+    +wkText("Belastungsbalance (7 Tage gegen 4 Wochen)",`<p class="small">Grobe Orientierung: Sprünge von mehr als etwa 50 % gegenüber deinem Schnitt erhöhen eher das Risiko für Überlastung. Die Studienlage dazu ist aber umstritten. Im Ferienmodus ist weniger Belastung gewollt.</p>`)
+    +wkText("Trainingswoche",`<p class="small">Ein Training in der App und die Garmin-Aufzeichnung derselben Einheit zählen einmal (Hyrox = HIIT, innert 90 Minuten). Padel, Laufband und andere Garmin-Aktivitäten ohne App-Training erscheinen separat.</p>`)
+    +wkText("Wie genau sind die Kalorien?",`<p class="small">Den <b>Ruheumsatz</b> rechnet Garmin aus Gewicht, Grösse, Alter und Geschlecht. Solche Formeln liegen bei den meisten Erwachsenen innerhalb von etwa ±10 %.</p><p class="small">Die <b>aktiven Kalorien</b> schätzt die Uhr aus Puls und Bewegung. Eine Übersichtsarbeit fand bei allen Uhren-Marken mittlere Fehler über 30 %, bei Garmin je nach Studie zwischen etwa −20 % und +50 %. Beim Krafttraining ist es besonders unsicher.</p><p class="small">Für den ganzen Tag heisst das etwa <b>±10–15 %</b>. Zum Vergleichen von Tagen taugt es, zum genauen Rechnen nicht.</p>`)
+    +wkText("Warum die Uhr beim Krafttraining wenig zählt",`<p class="small">Der Puls unterschätzt Krafttraining. Darum zählt eine Krafteinheit über deine Härte-Angabe (RPE) mal Minuten, nicht über den Puls.</p>`)
+    +`</div>`+`<div class="sechead">Aus Studien</div>`+evList("messen");
+}
+function FORMULAS(){ return `<p class="small"><b>Belastung</b> (0–21): Dauer × Puls im Verhältnis zu Ruhepuls (${rhrRef()}) und geschätztem Maximalpuls (${HRMAX}), hohe Pulse zählen überproportional (Banister-TRIMP). Krafttraining zählt über deine Härte-Angabe nach dem Training × Minuten (Session-RPE, Foster 2001), weil der Puls Krafttraining unterschätzt; fehlt sie, schätzt die App über die Arbeitssätze. Maximalpuls: höchster gemessener Wert der letzten 90 Tage oder Formel (${HRMAX_FORMULA}). Auch Bewegung im Alltag zählt: Schritte ausserhalb der Trainings werden als lockeres Gehen gerechnet (etwa 5000 Schritte ≈ 4, 10 000 ≈ 8). Nicht linear: von 10 auf 20 ist viel schwerer als von 0 auf 10. Das Ziel richtet sich nach deiner Erholung.</p>
+      <p class="small"><b>Erholung</b>: Schlaf 40 %, HRV 35 %, Ruhepuls 25 %. HRV: 7-Tage-Schnitt im Vergleich zu deinem Normalbereich der letzten 30 Tage (Plews), Ruhepuls im Vergleich zu deinem 30-Tage-Median. Mit weniger als 3 Wochen Daten ist der Normalbereich noch unsicher. <b>Schlaf</b>: Prozent von ${SLEEP_GOAL} Stunden. Vereinfachte, offene Formeln, keine medizinische Aussage.</p>`; }
+
+/* ---------- Pausen-Timer: startet bei 0, sobald ein Satz abgehakt oder eingetragen ist ---------- */
+function restRange(e){ if(!e || isHyroxEx(e)) return null; return isCompound(e)?[120,180]:[90,120]; }
+function restStart(d,i){ d.restAt=Date.now(); d.restI=i; }
+function fmtClock(sec){ sec=Math.max(0,Math.floor(sec)); const m=Math.floor(sec/60), s2=sec%60; return m+":"+String(s2).padStart(2,"0"); }
+function restInner(d){
+  if(!d || !d.restAt) return `<span class="rt-ic">${I_TIMER}</span><span class="rt-tx"><b>Pause</b><small>startet beim 1. Satz</small></span>`;
+  const e=(d.entries||[])[d.restI]; const R=restRange(e); const sec=(Date.now()-d.restAt)/1000;
+  const st = !R ? "" : sec>=R[0] ? (sec>R[1]+60?"late":"go") : "";
+  const sub = !R ? "seit dem letzten Satz" : sec>=R[0] ? (sec>R[1]+60?"Pause vorbei":"Bereit") : `Ziel ${fmtClock(R[0])}–${fmtClock(R[1])}`;
+  return `<span class="rt-ic">${I_TIMER}</span><span class="rt-tx"><b class="mono">${fmtClock(sec)}</b><small>${sub}</small></span><span class="rt-st ${st}"></span>`;
+}
+const I_TIMER='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>';
+function tickRest(){
+  const el=document.getElementById("restTimer"); if(!el) return;
+  const d=getDraft(); if(!d) return;
+  el.innerHTML=restInner(d);
+  const R=restRange((d.entries||[])[d.restI]); const sec=d.restAt?(Date.now()-d.restAt)/1000:0;
+  el.classList.toggle("go", !!(d.restAt && R && sec>=R[0] && sec<=R[1]+60));
+  el.classList.toggle("late", !!(d.restAt && R && sec>R[1]+60));
+}
+setInterval(tickRest,1000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) tickRest(); });
 /* ---------- tab containers ---------- */
 function segBar(key, items, cur){ return `<div class="seg segtop" role="group">${items.map(([k,l])=>`<button data-act="sub" data-key="${key}" data-k="${k}" aria-pressed="${cur===k}">${l}</button>`).join("")}</div>`; }
 function vTraining(){
   const draft=getDraft(); if(draft) return vDraft(draft);
   if(ui.editPlan && planDraft) return vPlanEdit(planDraft);
-  const sub = ["start","plaene"].includes(ui.trainSub)?ui.trainSub:"start";
-  return segBar("trainSub",[["start","Starten"],["plaene","Pläne"]],sub) + (sub==="plaene"?vPlaene():vTrainStart());
+  const sub = ["start","woche","plaene"].includes(ui.trainSub)?ui.trainSub:"start";
+  return segBar("trainSub",[["start","Starten"],["woche","Woche"],["plaene","Pläne"]],sub) + (sub==="plaene"?vPlaene():sub==="woche"?vCoach():vTrainStart());
 }
 
 /* ---------- recovery score (simplified, own baseline) ---------- */
@@ -1437,7 +1522,7 @@ function recoveryCard(){
     <div class="parts">${r.parts.map(p=>`<div class="part"><span class="small muted">${p.k}</span><div class="bar"><i style="width:${Math.round(p.v)}%;background:${p.v>=67?"var(--good)":p.v>=34?"var(--warn)":"var(--bad)"}"></i></div><span class="small mono">${esc(p.txt)}</span></div>`).join("")}</div>
     ${r.parts.length<3?`<p class="small muted">Noch nur aus dem Schlaf berechnet. HRV und Ruhepuls fliessen ein, sobald ${r.needB} Nächte als Basis da sind (jetzt ${r.baseN}).</p>`:""}
     ${r.shortN>=2?`<p class="small muted">${r.shortN} der letzten 3 Nächte unter 6 Stunden, deshalb höchstens Rot.</p>`:""}
-    <details class="mini"><summary class="small muted">Wie wird das berechnet?</summary><div><p class="small muted">Vereinfachte, offene Formel: Schlafdauer (40 %), HRV als 7-Tage-Schnitt im Vergleich zu deinem 30-Tage-Normalbereich (35 %) und Ruhepuls im Vergleich zu deinem 30-Tage-Median (25 %). Keine medizinische Aussage. Grundlage für die Schlafwirkung: Craven et al. 2022, Lamon et al. 2021.</p></div></details>
+    <button class="linkbtn small" data-act="goto" data-tab="wissen" data-sub="messen">Wie wird das berechnet? ›</button>
   </section>`;
 }
 
@@ -1532,7 +1617,7 @@ function loadCard(){
       ${stat("Einheiten", cur.n, `an ${cur.days} Tagen${cur.sets?` · ${cur.sets} Sätze`:""}`)}
     </div>
     <div class="loadbars">${data.map(d=>`<div class="lb"><div class="lbcol"><i style="height:${Math.round(d.min/max*100)}%;${d===cur?"background:var(--accent)":""}"></i></div><span>W${d.k.slice(-2)}</span></div>`).join("")}</div>
-    <p class="small muted">${pv&&pv.on?"Ferienmodus aktiv: weniger Belastung ist gewollt. ":""}Grobe Orientierung: Sprünge von mehr als etwa 50 % gegenüber deinem Schnitt erhöhen eher das Risiko für Überlastung, die Studienlage dazu ist aber umstritten.</p>
+    <p class="small muted">${pv&&pv.on?"Ferienmodus aktiv: weniger Belastung ist gewollt. ":""}</p>
   </section>`;
 }
 
@@ -1623,11 +1708,10 @@ function ringsCard(){
       </div></div>
     ${r?`<div class="verdict"><span class="dot" style="background:${recCol}"></span><div style="min-width:0;flex:1"><b>${r.t}</b><p class="small muted">${r.d}</p>${r.ill&&r.ill.level?`<p class="small" style="color:${r.ill.level===2?"var(--bad)":"var(--warn)"};margin-top:4px">Gedeckelt wegen Warnzeichen in den Vitalwerten.</p>`:""}</div>${r.g.readiness>0?`<span class="gready" title="Garmin Training Readiness"><b>${Math.round(r.g.readiness)}</b><small>Garmin</small></span>`:""}</div>`
       :`<div class="verdict"><span class="dot" style="background:var(--muted)"></span><div><b>Keine Daten von letzter Nacht</b><p class="small muted">Uhr nicht getragen oder noch nicht synchronisiert. Heute nach Gefühl trainieren.</p></div></div>`}
-    <details class="info-d"><summary>Details und Berechnung</summary><div style="padding-top:8px">
+    <details class="info-d"><summary>Details</summary><div style="padding-top:8px">
       ${r?`<div class="parts">${r.parts.map(p=>`<div class="part"><span class="small muted">${p.k}</span><div class="bar"><i style="width:${Math.round(p.v)}%;background:${p.v>=67?"var(--good)":p.v>=34?"var(--warn)":"var(--bad)"}"></i></div><span class="small">${esc(p.txt)}</span></div>`).join("")}</div>`:""}
       ${r&&r.parts.length<3?`<p class="small muted">HRV und Ruhepuls zählen ab ${r.needB} Nächten Basis (jetzt ${r.baseN}).</p>`:""}
-      <p class="small muted"><b>Belastung</b> (0–21): Dauer × Puls im Verhältnis zu Ruhepuls (${rhrRef()}) und geschätztem Maximalpuls (${HRMAX}), hohe Pulse zählen überproportional (Banister-TRIMP). Krafttraining zählt über deine Härte-Angabe nach dem Training × Minuten (Session-RPE, Foster 2001), weil der Puls Krafttraining unterschätzt; fehlt sie, schätzt die App über die Arbeitssätze. Maximalpuls: höchster gemessener Wert der letzten 90 Tage oder Formel (${HRMAX_FORMULA}). Auch Bewegung im Alltag zählt: Schritte ausserhalb der Trainings werden als lockeres Gehen gerechnet (etwa 5000 Schritte ≈ 4, 10 000 ≈ 8). Nicht linear: von 10 auf 20 ist viel schwerer als von 0 auf 10. Das Ziel richtet sich nach deiner Erholung.</p>
-      <p class="small muted"><b>Erholung</b>: Schlaf 40 %, HRV 35 %, Ruhepuls 25 %. HRV: 7-Tage-Schnitt im Vergleich zu deinem Normalbereich der letzten 30 Tage (Plews), Ruhepuls im Vergleich zu deinem 30-Tage-Median. Mit weniger als 3 Wochen Daten ist der Normalbereich noch unsicher. <b>Schlaf</b>: Prozent von ${SLEEP_GOAL} Stunden. Vereinfachte, offene Formeln, keine medizinische Aussage.</p>
+      <button class="linkbtn small" data-act="goto" data-tab="wissen" data-sub="messen">Wie wird das berechnet? ›</button>
     </div></details>
   </section>`;
 }
@@ -1670,7 +1754,7 @@ function nextRow(){
 }
 function nextRowInner(today){
   const pv=prof().vacation;
-  if(pv&&pv.on) return `<div class="glist">${grow(I2.moon,"var(--c-ruhe)","Ferienmodus aktiv","seit "+fmtDate(pv.since)+" · keine Trainingsvorgaben",null,["goto",null,null,"coach"])}</div>`;
+  if(pv&&pv.on) return `<div class="glist">${grow(I2.moon,"var(--c-ruhe)","Ferienmodus aktiv","seit "+fmtDate(pv.since)+" · keine Trainingsvorgaben",null,["goto",null,null,"training","woche"])}</div>`;
   const kraft=S.plans.filter(p=>(p.kind||"kraft")==="kraft" && (p.exercises||[]).length).sort((a,b)=>(a.order??99)-(b.order??99));
   if(!kraft.length) return "";
   const lastLog=S.logs.find(l=>l.planId && kraft.some(p=>p.id===l.planId));
@@ -2008,7 +2092,7 @@ function vWoche(){
     return L.length? L.map((x,i)=>grow(ic[x.k],col[x.k],(i?"":`<span class="small muted" style="font-weight:400;display:block">${dn}</span>`)+esc(x.title),x.sub,null,null)).join("")
       : (d<=todayStr()?`<div class="grow"><span class="gt"><b><span class="small muted" style="font-weight:400;display:block">${dn}</span><span class="muted">Pause</span></b></span></div>`:""); }).join("");
   return `<section class="card" style="gap:12px">${nav}${stats}${chips}</section><div class="sechead">Tag für Tag</div><div class="glist">${rows||`<div class="grow"><span class="gt"><b>Noch keine Einheiten</b></span></div>`}</div>
-  <p class="secfoot">Ein Training in der App und die Garmin-Aufzeichnung derselben Einheit zählen einmal (Hyrox = HIIT). Padel, Laufband und andere Garmin-Aktivitäten ohne App-Training erscheinen separat.</p>`;
+`;
 }
 function vProgress(){
   const sub=ui.progSub;
@@ -2106,11 +2190,7 @@ function kcalDetail(){
     <div class="chart"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Kalorienverbrauch pro Tag">${grid}${bars}</svg></div>
     <p class="small muted">Hell: Ruheumsatz · Kräftig: aktive Kalorien. Werte kommen von der Garmin, heute ist der Stand beim letzten Abgleich.</p>
   </section>
-  <section class="card"><h2>Wie genau ist das?</h2>
-    <p class="small">Den <b>Ruheumsatz</b> rechnet Garmin aus Gewicht, Grösse, Alter und Geschlecht im Profil. Solche Formeln liegen bei den meisten Erwachsenen innerhalb von etwa ±10 %.</p>
-    <p class="small">Die <b>aktiven Kalorien</b> schätzt die Uhr aus Puls und Bewegung. Das ist der ungenaue Teil: Eine Übersichtsarbeit fand bei allen Uhren-Marken mittlere Fehler über 30 %, bei Garmin-Modellen je nach Studie zwischen etwa −20 % und +50 %. Beim Krafttraining ist es besonders unsicher.</p>
-    <p class="small">Realistisch heisst das für den ganzen Tag etwa <b>±10–15 %</b>, also bei 2700 kcal grob 2300–3100. Zum Vergleichen von Tagen und Wochen taugt es, zum genauen Rechnen nicht.</p>
-  </section>`;
+  <p class="secfoot"><button class="linkbtn" data-act="goto" data-tab="wissen" data-sub="messen">Wie genau sind Kalorien von der Uhr? › Wissen</button></p>`;
 }
 
 function splitFor(n){
@@ -2150,6 +2230,7 @@ function bind(){
   v.oninput = (ev)=>{ if(getDraft() && ev.target.closest("#view")) { const d=readDraft(); if(d) setDraft(d); } };
   v.onchange = async (ev)=>{
     const t=ev.target;
+    { const m=t.id&&t.id.match(/^s_(\d+)_(\d+)_r$/); if(m && t.value!=="" && getDraft()){ const d=readDraft(); restStart(d,+m[1]); setDraft(d); tickRest(); } }
     if(t.id==="prog_sel"){ ui.progEx=t.value; lsSet("tb_ui",ui); t.blur(); render(); }
     if(t.dataset.act==="wdtoggle"){ const wk=isoWeek(); const wd=["Mo","Di","Mi","Do","Fr","Sa","So"]; const sel=wd.filter((d,i)=>$("#wd_"+i).checked); const cur=S.weeks[wk]||{}; await save("weeks/"+wk,{...cur,week:wk,weekdays:sel,days:cur.days||sel.length||null}); }
     if(/^pe_\d+_(muscle|metric)$/.test(t.id) && planDraft){ planDraft=readPlanEdit(planDraft); t.blur(); renderPlanDraft(); }
@@ -2164,7 +2245,8 @@ function bind(){
     }
     if(a==="cancel"){ const dd=readDraft(); const touched = dd && ((dd.note||"").trim() || (dd.entries||[]).some(e=>e.sets.some(x=>x.w!==""||x.r!==""||(x.rir??"")!==""))); if(!touched) b.dataset.confirm="1";
       if(b.dataset.confirm){ setDraft(null); setDraft(null); render(); } else { b.dataset.confirm="1"; b.textContent="Eingaben gehen verloren – nochmals tippen"; } }
-    if(a==="setok"){ const d=readDraft(); const x=d.entries[+b.dataset.i].sets[+b.dataset.j]; x.done=!x.done; if(x.done) fillFromPlaceholder(d); setDraft(d); const y=window.scrollY; render(); window.scrollTo(0,y); return; }
+    if(a==="restreset"){ const d=readDraft(); if(!d) return; restStart(d, d.restI??0); setDraft(d); tickRest(); return; }
+    if(a==="setok"){ const d=readDraft(); const x=d.entries[+b.dataset.i].sets[+b.dataset.j]; x.done=!x.done; if(x.done){ fillFromPlaceholder(d); restStart(d,+b.dataset.i); } setDraft(d); const y=window.scrollY; render(); window.scrollTo(0,y); return; }
     if(a==="addset"){ const d=readDraft(); const e=d.entries[+b.dataset.i]; const l=e.sets.at(-1)||{}; e.sets.push({w:l.w||"",r:"",rir:""}); setDraft(d); render(); }
     if(a==="rmset"){ const d=readDraft(); d.entries[+b.dataset.i].sets.splice(+b.dataset.j,1); setDraft(d); render(); }
     if(a==="rmex"){ const d=readDraft(); d.entries.splice(+b.dataset.i,1); setDraft(d); render(); }
@@ -2208,7 +2290,7 @@ function bind(){
     if(a==="newplan"){ const n=$("#np_name").value.trim(); if(!n){ toast("Gib dem Plan einen Namen"); return; } const id="p_"+uid(); const ok=await save("plans/"+id,{name:n,kind:$("#np_kind").value,order:S.plans.length+1,exercises:[]}); if(ok){ ui.editPlan=id; planDraft={id,name:n,kind:$("#np_kind")?.value||"kraft",exercises:[]}; renderPlanDraft(); } }
     if(a==="addbw"){ const kg=num($("#bw_kg").value), d=$("#bw_date").value||todayStr(); if(!kg||kg<30||kg>250){ toast("Gib ein Gewicht in kg ein"); return; } const ok=await save("bodyweight/"+d,{date:d,kg}); if(ok){ $("#bw_kg").value=""; toast("Gewicht eingetragen"); } }
     if(a==="sub"){ ui[b.dataset.key]=b.dataset.k; lsSet("tb_ui",ui); render(); scrollTop(); return; }
-    if(a==="goto"){ if(b.dataset.sub) { ui.progSub=b.dataset.sub; lsSet("tb_ui",ui); } if(location.hash.slice(1)===b.dataset.tab){ render(); scrollTop(); } else location.hash=b.dataset.tab; return; }
+    if(a==="goto"){ if(b.dataset.sub!=null && b.dataset.sub!=="") { const key={fortschritt:"progSub",wissen:"wisSub",training:"trainSub",essen:"foodSub"}[b.dataset.tab]||"progSub"; ui[key]=b.dataset.sub; lsSet("tb_ui",ui); } if(location.hash.slice(1)===b.dataset.tab){ render(); scrollTop(); } else location.hash=b.dataset.tab; return; }
     if(a==="vacation"){ const on=!(prof().vacation&&prof().vacation.on); await save("settings/profile",{vacation:{on,since:todayStr()}},"update"); toast(on?"Ferienmodus an":"Ferienmodus aus"); return; }
     if(a==="shopchk"){ const sh=S.shop; if(!sh) return; const c={...(sh.checked||{})}; c[b.dataset.id]=!c[b.dataset.id]; S.shop={...sh,checked:c}; render(); await save("shopping/current",{checked:c},"update"); return; }
     if(a==="shopadd"){ const v=$("#shop_new").value.trim(); if(!v||!S.shop) return; const ex=[...(S.shop.extra||[]),v]; S.shop={...S.shop,extra:ex}; render(); await save("shopping/current",{extra:ex},"update"); return; }
